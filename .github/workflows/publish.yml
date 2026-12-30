@@ -144,10 +144,30 @@ jobs:
         run: |
           [[ "$ROOT" == production ]] && base="$URL" || base="$URL/$ROOT"
           repository="$(mktemp -d)"
-          mvn --batch-mode --strict-checksums -Dmaven.repo.local="$repository" \
+          # Maven Central also has released versions. Turn it off for packages, but keep it for the Maven plugins
+          cat > "$RUNNER_TEMP/settings.xml" <<'EOF'
+          <settings>
+            <profiles>
+              <profile>
+                <id>no-central</id>
+                <repositories>
+                  <repository>
+                    <id>central</id>
+                    <url>https://repo.maven.apache.org/maven2</url>
+                    <releases><enabled>false</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+              </profile>
+            </profiles>
+            <activeProfiles><activeProfile>no-central</activeProfile></activeProfiles>
+          </settings>
+          EOF
+          mvn --batch-mode --strict-checksums --settings "$RUNNER_TEMP/settings.xml" -Dmaven.repo.local="$repository" \
             org.apache.maven.plugins:maven-dependency-plugin:3.8.1:get -Dtransitive=false \
             -DremoteRepositories="approov::default::$base" -Dartifact="$PACKAGE:$VERSION:aar"
-          grep -F "approov=" "$repository/io/approov/approov-android-sdk/$VERSION/_remote.repositories"
+          # some Maven versions add a hash to the repository name
+          grep -E '\.aar>approov(-[0-9a-f]+)?=' "$repository/io/approov/approov-android-sdk/$VERSION/_remote.repositories"
 
   remove-test:
     name: Remove the test copy
