@@ -52,3 +52,6 @@ Pods/
 **/*.userprefs
 **/*.user
 **/.vs/
+.maven/bundle/
+.maven/SHA256SUMS
+__pycache__/
